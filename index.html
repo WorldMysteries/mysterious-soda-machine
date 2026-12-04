@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Таинственный автомат с газировкой — Капитол-Хилл, Сиэтл</title>
+<meta name="description" content="История легендарного автомата с газировкой на Капитол-Хилл в Сиэтле: хроника, интерактивная карта, городские легенды и редкие вкусы.">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800&family=Caveat:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --red:#E61E2B;
+    --red-deep:#9E0F1A;
+    --cream:#FFF6E3;
+    --paper:#E8D9A0;
+    --ink:#0A0A0B;
+    --muted:#9A978D;
+  }
+  html{ scroll-behavior:smooth; }
+  body{ background:#0A0A0B; color:var(--cream); font-family:'Manrope',sans-serif; overflow-x:hidden; }
+  .font-display{ font-family:'Unbounded',sans-serif; }
+  .font-hand{ font-family:'Caveat',cursive; }
+  .font-mono2{ font-family:'JetBrains Mono',monospace; }
+  ::selection{ background:var(--red); color:white; }
+  ::-webkit-scrollbar{ width:10px; }
+  ::-webkit-scrollbar-track{ background:#0A0A0B; }
+  ::-webkit-scrollbar-thumb{ background:var(--red); border-radius:99px; border:2px solid #0A0A0B; }
+
+  .grain::after{
+    content:""; position:fixed; inset:0; z-index:90; pointer-events:none; opacity:.09; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 250 250' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .scanlines::before{
+    content:""; position:fixed; inset:0; z-index:91; pointer-events:none; opacity:.05;
+    background:repeating-linear-gradient(0deg, transparent 0 2px, #000 2px 3px);
+  }
+
+  .stroke-text{
+    -webkit-text-stroke:1.5px rgba(255,246,227,.35);
+    color:transparent;
+  }
+  .glow-red{ text-shadow:0 0 18px rgba(230,30,43,.8), 0 0 60px rgba(230,30,43,.45); }
+  .glow-box{ box-shadow:0 0 40px rgba(230,30,43,.35), inset 0 0 30px rgba(230,30,43,.15); }
+
+  @keyframes marquee{ from{ transform:translateX(0);} to{ transform:translateX(-50%);} }
+  .marquee-track{ animation:marquee 28s linear infinite; }
+  @keyframes floaty{ 0%,100%{ transform:translateY(0) rotate(var(--r,0deg));} 50%{ transform:translateY(-14px) rotate(var(--r,0deg));} }
+  @keyframes blink{ 0%,100%{ opacity:1;} 50%{ opacity:.15;} }
+  @keyframes pulse-ring{ 0%{ transform:scale(.6); opacity:1;} 100%{ transform:scale(2.2); opacity:0;} }
+  @keyframes flicker{ 0%,19%,21%,23%,25%,54%,56%,100%{ opacity:1;} 20%,22%,24%,55%{ opacity:.4;} }
+  @keyframes canDrop{ 0%{ transform:translateY(-110px) rotate(-8deg); opacity:0;} 20%{ opacity:1;} 70%{ transform:translateY(10px) rotate(4deg);} 85%{ transform:translateY(-4px);} 100%{ transform:translateY(0) rotate(0);} }
+  @keyframes coinIn{ 0%{ transform:translateY(0);} 100%{ transform:translateY(18px); opacity:0;} }
+  @keyframes shakeX{ 0%,100%{ transform:translateX(0);} 20%{ transform:translateX(-6px);} 40%{ transform:translateX(6px);} 60%{ transform:translateX(-4px);} 80%{ transform:translateX(4px);} }
+
+  .reveal{ opacity:0; transform:translateY(36px); transition:all .9s cubic-bezier(.16,1,.3,1); }
+  .reveal.visible{ opacity:1; transform:translateY(0); }
+  .reveal-l{ opacity:0; transform:translateX(-40px); transition:all .9s cubic-bezier(.16,1,.3,1); }
+  .reveal-l.visible{ opacity:1; transform:translateX(0); }
+  .reveal-r{ opacity:0; transform:translateX(40px); transition:all .9s cubic-bezier(.16,1,.3,1); }
+  .reveal-r.visible{ opacity:1; transform:translateX(0); }
+
+  .ticket-edge{
+    --notch:14px;
+    -webkit-mask:radial-gradient(circle var(--notch) at left center, transparent 98%, black 100%) left/51% 100% no-repeat,
+               radial-gradient(circle var(--notch) at right center, transparent 98%, black 100%) right/51% 100% no-repeat;
+    mask:radial-gradient(circle var(--notch) at left center, transparent 98%, black 100%) left/51% 100% no-repeat,
+         radial-gradient(circle var(--notch) at right center, transparent 98%, black 100%) right/51% 100% no-repeat;
+  }
+  .tape{
+    background:rgba(232,217,160,.85); box-shadow:0 2px 8px rgba(0,0,0,.4);
+    clip-path:polygon(2% 0, 98% 4%, 100% 90%, 0 100%);
+  }
+  .vending-light{
+    background:linear-gradient(180deg,#FFE9A8 0%, #E8D9A0 45%, #9a8f66 100%);
+    box-shadow:0 0 24px rgba(255,233,168,.55), inset 0 2px 6px rgba(255,255,255,.6);
+  }
+  .btn-mystery{
+    background:linear-gradient(180deg,#FFF6E3 0%, #E8D9A0 60%, #c9b97f 100%);
+    box-shadow:0 4px 0 #7a6f45, 0 8px 18px rgba(0,0,0,.5), inset 0 1px 0 #fff;
+    transition:all .15s ease;
+  }
+  .btn-mystery:hover{ transform:translateY(-2px); box-shadow:0 6px 0 #7a6f45, 0 12px 24px rgba(230,30,43,.35), inset 0 1px 0 #fff; }
+  .btn-mystery:active{ transform:translateY(3px); box-shadow:0 1px 0 #7a6f45, 0 4px 10px rgba(0,0,0,.5); }
+  .btn-mystery:disabled{ filter:grayscale(.6) brightness(.7); transform:none; cursor:not-allowed; }
+
+  .legend-card{ transition:transform .5s cubic-bezier(.16,1,.3,1), box-shadow .5s, border-color .5s; transform-style:preserve-3d; }
+  .legend-card:hover{ transform:translateY(-10px) rotateX(2deg); box-shadow:0 30px 60px -15px rgba(230,30,43,.35); border-color:rgba(230,30,43,.6)!important; }
+  .legend-card:hover .legend-num{ color:var(--red); -webkit-text-stroke:0; }
+  .legend-num{ -webkit-text-stroke:1.5px rgba(255,246,227,.25); color:transparent; transition:all .4s; }
+
+  .leaflet-container{ background:#0d0d0f!important; font-family:'Manrope',sans-serif; }
+  .leaflet-popup-content-wrapper{ background:#141416!important; color:#FFF6E3!important; border:1px solid rgba(230,30,43,.5); border-radius:14px!important; box-shadow:0 20px 50px rgba(0,0,0,.7)!important; }
+  .leaflet-popup-tip{ background:#141416!important; border:1px solid rgba(230,30,43,.5); }
+  .leaflet-popup-content{ margin:14px 16px!important; line-height:1.5!important; }
+  .leaflet-control-zoom a{ background:#161618!important; color:#FFF6E3!important; border-color:#2a2a2e!important; }
+  .leaflet-control-attribution{ background:rgba(10,10,11,.8)!important; color:#666!important; font-size:9px!important; }
+  .leaflet-control-attribution a{ color:#888!important; }
+  .custom-pin{ background:transparent; border:none; }
+  .pin-wrap{ position:relative; width:44px; height:56px; }
+  .pin-ring{ position:absolute; inset:0; border-radius:50%; border:2px solid var(--red); animation:pulse-ring 1.8s ease-out infinite; }
+  .pin-body{ position:absolute; left:50%; top:4px; transform:translateX(-50%); width:34px; height:34px; background:linear-gradient(180deg,#ff2e3b,#9E0F1A); border:2px solid #FFF6E3; border-radius:50% 50% 50% 4px; transform:translateX(-50%) rotate(-45deg); display:flex; align-items:center; justify-content:center; box-shadow:0 8px 24px rgba(230,30,43,.6); }
+  .pin-body span{ transform:rotate(45deg); font-weight:900; font-size:15px; color:white; font-family:'Unbounded'; }
+  .pin-shadow{ position:absolute; bottom:2px; left:50%; transform:translateX(-50%); width:26px; height:7px; background:rgba(0,0,0,.55); border-radius:50%; filter:blur(3px); }
+
+  .timeline-line{ background:linear-gradient(180deg, var(--red) 0%, #7a1a20 60%, rgba(255,255,255,.08) 100%); }
+  .timeline-dot{ box-shadow:0 0 0 5px rgba(230,30,43,.15), 0 0 20px rgba(230,30,43,.5); left:-29px!important; }
+  @media (min-width:640px){ .timeline-dot{ left:-41px!important; } }
+
+  .flavor-scroll{ scrollbar-width:thin; scrollbar-color:var(--red) #1a1a1c; }
+  .flavor-scroll::-webkit-scrollbar{ height:8px; }
+  .flavor-scroll::-webkit-scrollbar-track{ background:#1a1a1c; border-radius:99px; }
+  .flavor-scroll::-webkit-scrollbar-thumb{ background:var(--red); border-radius:99px; }
+
+  .can{ background:linear-gradient(90deg, rgba(0,0,0,.35) 0%, rgba(255,255,255,.25) 18%, rgba(255,255,255,.05) 40%, rgba(0,0,0,.15) 70%, rgba(0,0,0,.5) 100%), var(--can-color,#E61E2B); }
+  .can::before{ content:""; position:absolute; top:-7px; left:8%; right:8%; height:8px; background:linear-gradient(180deg,#e8e8e8,#999); border-radius:50%; }
+  .can::after{ content:""; position:absolute; bottom:-5px; left:10%; right:10%; height:6px; background:rgba(0,0,0,.4); border-radius:50%; filter:blur(2px); }
+
+  #preloader{ transition:opacity .7s ease, visibility .7s; }
+  #preloader.done{ opacity:0; visibility:hidden; }
+  @keyframes loadBar{ from{ width:0;} to{ width:100%;} }
+  @keyframes coinSpin{ 0%{ transform:rotateY(0);} 100%{ transform:rotateY(360deg);} }
+
+  .nav-blur{ backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
+  .link-underline{ position:relative; }
+  .link-underline::after{ content:""; position:absolute; left:0; bottom:-4px; height:2px; width:0; background:var(--red); transition:width .3s ease; }
+  .link-underline:hover::after, .link-underline.active::after{ width:100%; }
+
+  .paper-note{ background:linear-gradient(180deg,#FFF9E8,#F2E6C4); color:#2b2413; box-shadow:0 20px 50px rgba(0,0,0,.5), inset 0 0 60px rgba(160,130,60,.15); }
+  .stamp{ border:3px double currentColor; mask-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.6'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); -webkit-mask-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.6'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+  @media (max-width:640px){ .stroke-text{ -webkit-text-stroke-width:1px; } }
+</style>
+</head>
+<body class="grain scanlines antialiased">
+
+<!-- PRELOADER -->
+<div id="preloader" class="fixed inset-0 z-[100] bg-[#0A0A0B] flex flex-col items-center justify-center gap-6">
+  <div class="w-16 h-16 rounded-full border-4 border-[#E61E2B] border-t-transparent animate-spin"></div>
+  <div class="font-display text-sm tracking-[0.3em] text-[#FFF6E3]/80 uppercase">Вставляем монетку…</div>
+  <div class="w-56 h-1.5 bg-white/10 rounded-full overflow-hidden"><div class="h-full bg-[#E61E2B] rounded-full" style="animation:loadBar 1.6s ease forwards"></div></div>
+  <div class="font-hand text-2xl text-[#E8D9A0]/70 -rotate-3">? mystery ?</div>
+</div>
+
+<!-- NAV -->
+<header id="nav" class="fixed top-0 left-0 right-0 z-[80] transition-all duration-500">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6">
+    <div class="nav-blur mt-3 sm:mt-4 flex items-center justify-between gap-3 bg-black/45 border border-white/10 rounded-2xl px-3 sm:px-5 py-3 shadow-[0_10px_40px_rgba(0,0,0,.5)]">
+      <a href="#top" class="flex items-center gap-3 group">
+        <span class="relative w-10 h-10 rounded-xl bg-gradient-to-b from-[#ff2e3b] to-[#9E0F1A] border border-white/20 flex items-center justify-center font-display font-900 text-white text-lg shadow-[0_0_20px_rgba(230,30,43,.5)]" style="font-weight:900">?</span>
+        <span class="leading-none">
+          <span class="block font-display font-extrabold text-[13px] sm:text-sm tracking-wide text-[#FFF6E3]">MYSTERY <span class="text-[#E61E2B]">SODA</span></span>
+          <span class="block font-mono2 text-[10px] tracking-[0.25em] text-white/50 uppercase mt-1">Capitol Hill • Seattle</span>
+        </span>
+      </a>
+      <nav class="hidden lg:flex items-center gap-7 text-[13px] font-bold uppercase tracking-[0.14em] text-white/70">
+        <a href="#history" class="link-underline hover:text-white transition">История</a>
+        <a href="#timeline" class="link-underline hover:text-white transition">Хроника</a>
+        <a href="#machine" class="link-underline hover:text-white transition">Автомат</a>
+        <a href="#map" class="link-underline hover:text-white transition">Карта</a>
+        <a href="#legends" class="link-underline hover:text-white transition">Легенды</a>
+        <a href="#flavors" class="link-underline hover:text-white transition">Вкусы</a>
+      </nav>
+      <div class="flex items-center gap-2">
+        <a href="#machine" class="hidden sm:inline-flex items-center gap-2 bg-[#E61E2B] hover:bg-[#ff2e3b] transition text-white font-display text-xs font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl shadow-[0_0_24px_rgba(230,30,43,.5)]">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+          Кинуть 25¢
+        </a>
+        <button id="burger" class="lg:hidden w-10 h-10 grid place-items-center rounded-xl border border-white/15 bg-white/5" aria-label="Меню">
+          <svg id="burgerIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="mobileMenu" class="lg:hidden hidden mt-2 nav-blur bg-black/70 border border-white/10 rounded-2xl p-3 text-sm font-bold uppercase tracking-widest">
+      <a href="#history" class="block px-4 py-3 rounded-xl hover:bg-white/5">История</a>
+      <a href="#timeline" class="block px-4 py-3 rounded-xl hover:bg-white/5">Хроника</a>
+      <a href="#machine" class="block px-4 py-3 rounded-xl hover:bg-white/5">Автомат</a>
+      <a href="#map" class="block px-4 py-3 rounded-xl hover:bg-white/5">Карта</a>
+      <a href="#legends" class="block px-4 py-3 rounded-xl hover:bg-white/5">Легенды</a>
+      <a href="#flavors" class="block px-4 py-3 rounded-xl hover:bg-white/5">Вкусы</a>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<section id="top" class="relative min-h-screen flex flex-col justify-end overflow-hidden pt-28">
+  <div class="absolute inset-0">
+    <img src="https://images.pexels.com/photos/9395585/pexels-photo-9395585.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940" alt="Красный автомат с газировкой ночью" class="w-full h-full object-cover opacity-50">
+    <div class="absolute inset-0 bg-gradient-to-b from-[#0A0A0B]/80 via-[#0A0A0B]/40 to-[#0A0A0B]"></div>
+    <div class="absolute inset-0 bg-gradient-to-r from-[#0A0A0B]/90 via-transparent to-[#0A0A0B]/60"></div>
+    <div class="absolute -left-20 top-1/3 w-[420px] h-[420px] rounded-full bg-[#E61E2B]/25 blur-[130px]"></div>
+    <div class="absolute right-0 bottom-0 w-[380px] h-[380px] rounded-full bg-[#E61E2B]/15 blur-[120px]"></div>
+  </div>
+
+  <div class="relative max-w-7xl mx-auto px-4 sm:px-6 w-full pb-10 pt-10">
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3 mb-5 reveal">
+      <span class="inline-flex items-center gap-2 text-[11px] sm:text-xs font-mono2 uppercase tracking-[0.2em] bg-[#E61E2B] text-white px-3 py-1.5 rounded-full shadow-[0_0_20px_rgba(230,30,43,.6)]">
+        <span class="w-2 h-2 rounded-full bg-white" style="animation:blink 1.4s infinite"></span> Дело № 918 — не раскрыто
+      </span>
+      <span class="text-[11px] sm:text-xs font-mono2 uppercase tracking-[0.2em] border border-white/20 text-white/70 px-3 py-1.5 rounded-full bg-black/40">Seattle, WA • 47.6200°N 122.3199°W</span>
+    </div>
+
+    <h1 class="reveal font-display font-black leading-[0.95] text-[13vw] sm:text-[9vw] lg:text-[6.2rem] xl:text-[7rem] max-w-5xl">
+      <span class="block text-[#FFF6E3]">ТАИНСТВЕННЫЙ</span>
+      <span class="block text-[#E61E2B] glow-red" style="animation:flicker 6s infinite">АВТОМАТ</span>
+      <span class="block stroke-text">С ГАЗИРОВКОЙ</span>
+    </h1>
+
+    <div class="mt-6 grid lg:grid-cols-[1.2fr_.8fr] gap-6 items-end">
+      <p class="reveal text-white/70 text-base sm:text-lg leading-relaxed max-w-2xl">
+        Более <strong class="text-[#FFF6E3]">20 лет</strong> на углу Джон-стрит и 10-й авеню в Сиэтле стоял ржавый автомат Coca-Cola из 70-х.
+        Никто не знал, кому он принадлежит и кто его пополняет. Все шесть кнопок — <strong class="text-[#E8D9A0]">«? MYSTERY ?»</strong>.
+        А внутри — газировка, которую перестали выпускать десятилетия назад. 29 июня 2018 года он исчез, оставив записку: <em class="font-hand text-2xl text-[#E8D9A0]">«Went for a walk» — «Ушёл прогуляться».</em>
+      </p>
+      <div class="reveal flex flex-wrap lg:justify-end gap-3">
+        <a href="#history" class="inline-flex items-center gap-2 bg-[#FFF6E3] text-black font-display text-xs sm:text-sm font-bold uppercase tracking-wider px-6 py-4 rounded-2xl hover:bg-white transition shadow-xl">
+          Читать историю
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+        </a>
+        <a href="#map" class="inline-flex items-center gap-2 border border-white/25 bg-white/5 nav-blur text-[#FFF6E3] font-display text-xs sm:text-sm font-bold uppercase tracking-wider px-6 py-4 rounded-2xl hover:border-[#E61E2B] hover:bg-[#E61E2B]/10 transition">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          Найти на карте
+        </a>
+      </div>
+    </div>
+
+    <!-- stats -->
+    <div class="reveal mt-10 grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white/[0.04] border border-white/10 rounded-2xl p-4 sm:p-5 nav-blur">
+        <div class="font-display font-black text-3xl sm:text-4xl text-[#FFF6E3]"><span class="counter" data-to="20">0</span>+</div>
+        <div class="text-[11px] sm:text-xs font-mono2 uppercase tracking-[0.18em] text-white/50 mt-1">лет на тротуаре</div>
+      </div>
+      <div class="bg-white/[0.04] border border-white/10 rounded-2xl p-4 sm:p-5 nav-blur">
+        <div class="font-display font-black text-3xl sm:text-4xl text-[#E61E2B]">6 / 6</div>
+        <div class="text-[11px] sm:text-xs font-mono2 uppercase tracking-[0.18em] text-white/50 mt-1">кнопок «mystery»</div>
+      </div>
+      <div class="bg-white/[0.04] border border-white/10 rounded-2xl p-4 sm:p-5 nav-blur">
+        <div class="font-display font-black text-3xl sm:text-4xl text-[#FFF6E3]">$<span class="counter" data-to="100">0</span>¢</div>
+        <div class="text-[11px] sm:text-xs font-mono2 uppercase tracking-[0.18em] text-white/50 mt-1">цена в 2018 (было 55¢)</div>
+      </div>
+      <div class="bg-white/[0.04] border border-white/10 rounded-2xl p-4 sm:p-5 nav-blur border-dashed">
+        <div class="font-display font-black text-3xl sm:text-4xl text-[#E8D9A0]">0</div>
+        <div class="text-[11px] sm:text-xs font-mono2 uppercase tracking-[0.18em] text-white/50 mt-1">найденных владельцев</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- marquee -->
+  <div class="relative border-y border-[#E61E2B]/40 bg-[#E61E2B] text-white overflow-hidden py-2.5 mt-10 -rotate-[0.5deg] scale-[1.01]">
+    <div class="marquee-track flex whitespace-nowrap font-display font-bold text-xs sm:text-sm uppercase tracking-[0.2em] w-max">
+      <span class="pr-8">? mystery ? — Crystal Pepsi — Hubba Bubba Soda — Pepsi A.M. — Lemon-Lime Slice — ? mystery ? — 918 E John St — Went for a walk —&nbsp;</span>
+      <span class="pr-8">? mystery ? — Crystal Pepsi — Hubba Bubba Soda — Pepsi A.M. — Lemon-Lime Slice — ? mystery ? — 918 E John St — Went for a walk —&nbsp;</span>
+    </div>
+  </div>
+</section>
+
+<!-- HISTORY -->
+<section id="history" class="relative py-20 sm:py-28">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6">
+    <div class="flex items-end justify-between gap-4 mb-10 sm:mb-14 reveal">
+      <div>
+        <div class="font-mono2 text-xs uppercase tracking-[0.3em] text-[#E61E2B] mb-3">01 — История</div>
+        <h2 class="font-display font-black text-3xl sm:text-5xl lg:text-6xl leading-tight">Автомат,<br><span class="text-white/30">которого не должно быть</span></h2>
+      </div>
+      <div class="hidden md:block font-hand text-3xl text-[#E8D9A0]/80 rotate-[-4deg]">никто его не видел.<br>все его знали.</div>
+    </div>
+
+    <div class="grid lg:grid-cols-2 gap-8 lg:gap-14">
+      <div class="space-y-6 text-white/75 leading-relaxed text-[15px] sm:text-base">
+        <p class="reveal-l text-lg sm:text-xl text-[#FFF6E3] leading-relaxed border-l-4 border-[#E61E2B] pl-5">
+          На тротуаре у мастерской <strong>Broadway Locksmith</strong> по адресу <strong>918 E John Street</strong> стоял обычный с виду, но совершенно невозможный объект: автомат Coca-Cola 1970-х годов, работающий без хозяина.
+        </p>
+        <p class="reveal-l">По данным <em>The Seattle Times</em> и <em>Seattle Met</em>, автомат стоял здесь как минимум с <strong class="text-[#FFF6E3]">конца 1990-х</strong>. Электричество он брал от мастерской ключей — и это единственная документально подтверждённая связь с реальным миром. Сотрудники мастерской десятилетиями клянутся: они никогда не видели, кто его пополняет и забирает выручку.</p>
+        <p class="reveal-l">В 2002 году газета <em>The Stranger</em> писала: пять кнопок ещё были обычными — Coca-Cola, Mountain Dew, 7 Up, Barq's, Pepsi, — и лишь одна манила надписью <strong class="text-[#E8D9A0]">«? MYSTERY ?»</strong>. Но слава сделала своё дело: после статей в прессе обычные кнопки одна за другой превращались в «мистери». К концу 2000-х все шесть кнопок стали загадкой.</p>
+        <div class="reveal-l grid sm:grid-cols-2 gap-3 pt-2">
+          <div class="bg-[#141416] border border-white/10 rounded-2xl p-5">
+            <div class="font-mono2 text-[11px] uppercase tracking-[0.2em] text-[#E61E2B] mb-2">Что внутри?</div>
+            <p class="text-sm text-white/70">Банка за 55–75 центов — и никогда не знаешь, что выпадет. Очевидцы доставали вкусы, снятые с производства в 80–90-х.</p>
+          </div>
+          <div class="bg-[#141416] border border-white/10 rounded-2xl p-5">
+            <div class="font-mono2 text-[11px] uppercase tracking-[0.2em] text-[#E61E2B] mb-2">Разрешения?</div>
+            <p class="text-sm text-white/70">В 2015 году мэрия Сиэтла призналась <em>Seattle Times</em>: никаких разрешений на этот автомат в архивах города нет.</p>
+          </div>
+        </div>
+        <p class="reveal-l">Журналистка Vice Хилари Поллак писала, что автомат пугал даже своим видом: пожелтевший пластик, ржавчина, гул старого компрессора на ночном тротуаре. Так родилась первая легенда — <strong class="text-[#FFF6E3]">автомат с привидениями</strong>. А затем, по выражению <em>Seattle Post-Intelligencer</em>, — настоящая «культурная одержимость».</p>
+      </div>
+
+      <div class="space-y-5">
+        <div class="reveal-r relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl group">
+          <img src="https://images.pexels.com/photos/34414115/pexels-photo-34414115.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200" alt="Улица Сиэтла вечером с неоновой вывеской" class="w-full h-[280px] sm:h-[340px] object-cover group-hover:scale-105 transition duration-700">
+          <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
+          <div class="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
+            <div>
+              <div class="font-mono2 text-[10px] uppercase tracking-[0.25em] text-[#E8D9A0]">Capitol Hill • John St & 10th Ave E</div>
+              <div class="font-display font-bold text-sm sm:text-base">Сердце самого странного района Сиэтла</div>
+            </div>
+            <span class="stamp text-[#E61E2B] font-display text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded">Место силы</span>
+          </div>
+        </div>
+        <div class="reveal-r relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl group">
+          <img src="https://images.pexels.com/photos/15348499/pexels-photo-15348499.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940" alt="Старый автомат Coca-Cola" class="w-full h-[240px] sm:h-[280px] object-cover group-hover:scale-105 transition duration-700">
+          <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
+          <div class="absolute bottom-4 left-4 right-4">
+            <div class="font-mono2 text-[10px] uppercase tracking-[0.25em] text-[#E8D9A0]">Эпоха • 1970-е</div>
+            <div class="font-display font-bold text-sm sm:text-base">Так выглядела легенда: ржавчина, гул, тайна</div>
+          </div>
+        </div>
+        <figure class="reveal-r paper-note ticket-edge rounded-xl p-5 sm:p-6 relative">
+          <span class="tape absolute -top-3 left-1/2 -translate-x-1/2 rotate-[-2deg] px-6 py-1 text-[11px] font-mono2 uppercase tracking-widest text-black/60">Показания очевидца</span>
+          <blockquote class="font-hand text-2xl sm:text-[1.7rem] leading-snug mt-2">«Опустил пять долларов мелочью в кнопку Mystery. Выпало шесть разных банок — и ни одна не совпадала с надписями на автомате».</blockquote>
+          <figcaption class="font-mono2 text-[11px] uppercase tracking-[0.2em] opacity-60 mt-3">— из отчёта посетителя, Atlas Obscura</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TIMELINE -->
+<section id="timeline" class="relative py-20 sm:py-28 bg-[#0E0E10] border-y border-white/10 overflow-hidden">
+  <div class="absolute top-0 right-0 font-display font-black text-[18vw] leading-none text-white/[0.03] select-none pointer-events-none">1990—2018</div>
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 relative">
+    <div class="text-center mb-12 sm:mb-16 reveal">
+      <div class="font-mono2 text-xs uppercase tracking-[0.3em] text-[#E61E2B] mb-3">02 — Хроника</div>
+      <h2 class="font-display font-black text-3xl sm:text-5xl">28 лет загадки.<br class="sm:hidden"> <span class="text-white/30">Минута за минутой</span></h2>
+      <p class="text-white/60 mt-4 max-w-2xl mx-auto">Всё, что удалось установить журналистам, краеведам и тысячам фанатов со страницы автомата на Facebook (23 000 подписчиков).</p>
+    </div>
+
+    <div class="relative pl-8 sm:pl-12">
+      <div class="timeline-line absolute left-[11px] sm:left-[15px] top-2 bottom-2 w-[3px] rounded-full"></div>
+      <div id="timelineProgress" class="absolute left-[11px] sm:left-[15px] top-2 w-[3px] rounded-full bg-[#FFF6E3] shadow-[0_0_12px_#fff]" style="height:0%"></div>
+
+      <div class="space-y-6 sm:space-y-8">
+        <article class="reveal relative bg-[#141416] border border-white/10 rounded-2xl p-5 sm:p-6 hover:border-[#E61E2B]/50 transition">
+          <span class="timeline-dot absolute -left-8 sm:-left-12 top-6 w-4 h-4 rounded-full bg-[#E61E2B]" style="left:calc(-2rem + 5px)"></span>
+          <div class="flex flex-wrap items-center gap-2 mb-2"><span class="font-display font-bold text-[#E61E2B] text-sm">1990-е</span><span class="font-mono2 text-[10px] uppercase tracking-widest bg-white/10 px-2 py-1 rounded">появление</span></div>
+          <h3 class="font-display font-bold text-lg mb-1">Автомат просто… уже стоит</h3>
+          <p class="text-white/65 text-sm leading-relaxed">Никто не помнит дня установки. Старожилы Капитол-Хилл говорят: «он был тут всегда». Питание — от Broadway Locksmith, владелец — неизвестен.</p>
+        </article>
+        <article class="reveal relative bg-[#141416] border border-white/10 rounded-2xl p-5 sm:p-6 hover:border-[#E61E2B]/50 transition">
+          <span class="timeline-dot absolute top-6 w-4 h-4 rounded-full bg-[#E8D9A0]" style="left:calc(-2rem + 5px)"></span>
+          <div class="flex flex-wrap items-center gap-2 mb-2"><span class="font-display font-bold text-[#E8D9A0] text-sm">2002</span><span class="font-mono2 text-[10px] uppercase tracking-widest bg-white/10 px-2 py-1 rounded">$0.55 • The Stranger</span></div>
+          <h3 class="font-display font-bold text-lg mb-1">Первая большая статья и одна кнопка Mystery</h3>
+          <p class="text-white/65 text-sm leading-relaxed">Пять кнопок пока честные: Coke, Mountain Dew, 7 Up, Barq's, Pepsi. Но слава меняет всё — после публикаций кнопки начнут одна за другой становиться «мистери».</p>
+        </article>
+        <article class="reveal relative bg-[#141416] border border-white/10 rounded-2xl p-5 sm:p-6 hover:border-[#E61E2B]/50 transition">
+          <span class="timeline-dot absolute top-6 w-4 h-4 rounded-full bg-[#E8D9A0]" style="left:calc(-2rem + 5px)"></span>
+          <div class="flex flex-wrap items-center gap-2 mb-2"><span class="font-display font-bold text-[#E8D9A0] text-sm">2009</span><span class="font-mono2 text-[10px] uppercase tracking-widest bg-white/10 px-2 py-1 rounded">фотоархив</span></div>
+          <h3 class="font-display font-bold text-lg mb-1">Две кнопки Mystery. Легенда растёт</h3>
+          <p class="text-white/65 text-sm leading-relaxed">Фото лета и осени 2009-го фиксируют: опознаются только Coke (x2), Mountain Dew и Pepsi. Остальное — тайна. Люди специально едут через весь город за банкой-сюрпризом.</p>
+        </article>
+        <article class="reveal relative bg-[#141416] border border-white/10 rounded-2xl p-5 sm:p-6 hover:border-[#E61E2B]/50 transition">
+          <span class="timeline-dot absolute top-6 w-4 h-4 rounded-full bg-white" style="left:calc(-2rem + 5px)"></span>
+          <div class="flex flex-wrap items-center gap-2 mb-2"><span class="font-display font-bold text-white text-sm">2012</span><span class="font-mono2 text-[10px] uppercase tracking-widest bg-white/10 px-2 py-1 rounded">кино</span></div>
+          <h3 class="font-display font-bold text-lg mb-1">Короткометражка по мотивам автомата</h3>
+          <p class="text-white/65 text-sm leading-relaxed">Независимые режиссёры Сиэтла снимают фильм, вдохновлённый автоматом. Капитол-Хилл окончательно признаёт его своим неофициальным памятником.</p>
+        </article>
+        <article class="reveal relative bg-[#141416] border border-white/10 rounded-2xl p-5 sm:p-6 hover:border-[#E61E2B]/50 transition">
+          <span class="timeline-dot absolute top-6 w-4 h-4 rounded-full bg-[#E61E2B]" style="left:calc(-2rem + 5px)"></span>
+          <div class="flex flex-wrap items-center gap-2 mb-2"><span class="font-display font-bold text-[#E61E2B] text-sm">2014</span><span class="font-mono2 text-[10px] uppercase tracking-widest bg-[#E61E2B]/20 text-[#ff8a90] px-2 py-1 rounded">$0.75 • люди в чёрном?</span></div>
+          <h3 class="font-display font-bold text-lg mb-1">Впервые сфотографированы «заправщики»</h3>
+          <p class="text-white/65 text-sm leading-relaxed">В сеть попадают кадры: неизвестные открывают автомат и пополняют его. Лиц не видно. Цена растёт до 75 центов. Все шесть кнопок теперь — Mystery.</p>
+        </article>
+        <article class="reveal relative bg-[#141416] border border-white/10 rounded-2xl p-5 sm:p-6 hover:border-[#E61E2B]/50 transition">
+          <span class="timeline-dot absolute top-6 w-4 h-4 rounded-full bg-white" style="left:calc(-2rem + 5px)"></span>
+          <div class="flex flex-wrap items-center gap-2 mb-2"><span class="font-display font-bold text-white text-sm">2015</span><span class="font-mono2 text-[10px] uppercase tracking-widest bg-white/10 px-2 py-1 rounded">мэрия</span></div>
+          <h3 class="font-display font-bold text-lg mb-1">Города признаёт: «У нас нет на него ничего»</h3>
+          <p class="text-white/65 text-sm leading-relaxed">Представительница Сиэтла заявляет Seattle Times: разрешений на автомат в архивах нет. Юридически его не существует. Фактически — он кормит весь район.</p>
+        </article>
+        <article class="reveal relative bg-[#141416] border border-white/10 rounded-2xl p-5 sm:p-6 hover:border-[#E61E2B]/50 transition">
+          <span class="timeline-dot absolute top-6 w-4 h-4 rounded-full bg-[#E8D9A0]" style="left:calc(-2rem + 5px)"></span>
+          <div class="flex flex-wrap items-center gap-2 mb-2"><span class="font-display font-bold text-[#E8D9A0] text-sm">Январь 2018</span><span class="font-mono2 text-[10px] uppercase tracking-widest bg-white/10 px-2 py-1 rounded">$1.00 • налог на сахар</span></div>
+          <h3 class="font-display font-bold text-lg mb-1">Последнее подорожание</h3>
+          <p class="text-white/65 text-sm leading-relaxed">Сиэтл вводит налог на сладкие напитки — и таинственный автомат, как законопослушный гражданин, поднимает цену с 75 центов до доллара. Кто-то следит за законами…</p>
+        </article>
+        <article class="reveal relative bg-gradient-to-br from-[#2a0e11] to-[#141416] border border-[#E61E2B]/50 rounded-2xl p-5 sm:p-6 shadow-[0_0_40px_rgba(230,30,43,.25)]">
+          <span class="timeline-dot absolute top-6 w-5 h-5 rounded-full bg-[#E61E2B] animate-pulse" style="left:calc(-2rem + 3px)"></span>
+          <div class="flex flex-wrap items-center gap-2 mb-2"><span class="font-display font-bold text-[#E61E2B] text-sm">29 июня 2018</span><span class="font-mono2 text-[10px] uppercase tracking-widest bg-[#E61E2B] text-white px-2 py-1 rounded">исчезновение</span></div>
+          <h3 class="font-display font-bold text-lg mb-1">«Went for a walk» — «Ушёл прогуляться»</h3>
+          <p class="text-white/70 text-sm leading-relaxed">После ремонта тротуара и остановки автомат пропадает. Аккуратно отключён от питания — «снято с заботой и намеренно». На трубе — записка. На Facebook — пост: <em>«Going for a walk, need to find myself. Maybe take a shower even».</em></p>
+          <div class="mt-3 inline-block font-hand text-2xl text-[#E8D9A0] bg-black/40 border border-dashed border-[#E8D9A0]/40 rounded-lg px-4 py-1 rotate-[-2deg]">Went for a walk.</div>
+        </article>
+        <article class="reveal relative bg-[#141416] border border-dashed border-white/20 rounded-2xl p-5 sm:p-6">
+          <span class="timeline-dot absolute top-6 w-4 h-4 rounded-full bg-white/30" style="left:calc(-2rem + 5px)"></span>
+          <div class="flex flex-wrap items-center gap-2 mb-2"><span class="font-display font-bold text-white/70 text-sm">2018 — сегодня</span><span class="font-mono2 text-[10px] uppercase tracking-widest bg-white/10 px-2 py-1 rounded">призрачные следы</span></div>
+          <h3 class="font-display font-bold text-lg mb-1">Фото у Спейс-Нидл и находка в Шорлайне</h3>
+          <p class="text-white/65 text-sm leading-relaxed">Страница автомата постит фотомонтажи: он то у башни Спейс-Нидл, то у скульптуры Eagle. В 2022-м его якобы видят в Шорлайне (17503 8th Ave NE) — более потрёпанного, — но вскоре след снова теряется. В августе 2023-го мастерская подтверждает: с 2018-го его никто не видел.</p>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VENDING SIMULATOR -->
+<section id="machine" class="relative py-20 sm:py-28 overflow-hidden">
+  <div class="absolute left-1/2 top-0 -translate-x-1/2 w-[700px] h-[350px] bg-[#E61E2B]/15 blur-[140px] rounded-full pointer-events-none"></div>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 relative">
+    <div class="text-center mb-10 sm:mb-14 reveal">
+      <div class="font-mono2 text-xs uppercase tracking-[0.3em] text-[#E61E2B] mb-3">03 — Интерактив</div>
+      <h2 class="font-display font-black text-3xl sm:text-5xl">Попробуй сам.<br><span class="text-white/30">Нажми «? Mystery ?»</span></h2>
+      <p class="text-white/60 mt-4 max-w-xl mx-auto">Виртуальная копия легенды. Кинь монетку, выбери любую кнопку — и получишь случайный редкий вкус из тех, что реально выпадали из автомата.</p>
+    </div>
+
+    <div class="grid lg:grid-cols-[420px_1fr] gap-8 items-start max-w-5xl mx-auto">
+      <!-- Machine -->
+      <div class="reveal-l mx-auto w-full max-w-[420px]">
+        <div class="rounded-[28px] p-3 bg-gradient-to-b from-[#2a2a2e] to-[#101012] border border-white/15 shadow-[0_40px_80px_rgba(0,0,0,.7)]">
+          <div class="rounded-[20px] overflow-hidden bg-gradient-to-b from-[#c41723] via-[#E61E2B] to-[#7d0c14] border border-black/40 relative">
+            <div class="vending-light mx-4 mt-4 rounded-xl py-2.5 text-center">
+              <div class="font-display font-black text-[#7d0c14] text-lg sm:text-xl tracking-wide leading-none">MYSTERY SODA</div>
+              <div class="font-mono2 text-[9px] tracking-[0.35em] text-[#7d0c14]/70 uppercase mt-1">Capitol Hill • Est. 1990s</div>
+            </div>
+            <!-- display -->
+            <div class="mx-4 mt-3 rounded-xl bg-black/70 border border-white/10 p-3">
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-mono2 text-[10px] uppercase tracking-[0.25em] text-[#E8D9A0]/80">Витрина</span>
+                <span class="flex items-center gap-1.5 font-mono2 text-[10px] text-green-300"><span class="w-1.5 h-1.5 rounded-full bg-green-400" style="animation:blink 1.6s infinite"></span> охлаждено</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2" id="showcase">
+                <div class="can relative h-16 rounded-md" style="--can-color:#E61E2B"><span class="absolute inset-0 grid place-items-center font-display font-black text-white/90 text-lg">?</span></div>
+                <div class="can relative h-16 rounded-md" style="--can-color:#1a9bd7"><span class="absolute inset-0 grid place-items-center font-display font-black text-white/90 text-lg">?</span></div>
+                <div class="can relative h-16 rounded-md" style="--can-color:#7ac74f"><span class="absolute inset-0 grid place-items-center font-display font-black text-white/90 text-lg">?</span></div>
+                <div class="can relative h-16 rounded-md" style="--can-color:#f5a623"><span class="absolute inset-0 grid place-items-center font-display font-black text-white/90 text-lg">?</span></div>
+                <div class="can relative h-16 rounded-md" style="--can-color:#9b59b6"><span class="absolute inset-0 grid place-items-center font-display font-black text-white/90 text-lg">?</span></div>
+                <div class="can relative h-16 rounded-md" style="--can-color:#eeeeee"><span class="absolute inset-0 grid place-items-center font-display font-black text-black/70 text-lg">?</span></div>
+              </div>
+              <!-- screen -->
+              <div class="mt-3 bg-[#0a1a0f] border border-green-900 rounded-lg px-3 py-2 flex items-center justify-between">
+                <span id="machineScreen" class="font-mono2 text-green-300 text-xs sm:text-sm">ВСТАВЬТЕ $0.75…</span>
+                <span id="machineBalance" class="font-mono2 text-green-300 text-xs sm:text-sm font-bold">$0.00</span>
+              </div>
+            </div>
+            <!-- buttons -->
+            <div class="mx-4 mt-3 grid grid-cols-2 gap-2" id="mysteryButtons">
+              <button data-btn class="btn-mystery rounded-lg py-2.5 font-display font-bold text-[11px] text-[#5a4d1f] tracking-wide">? MYSTERY ?</button>
+              <button data-btn class="btn-mystery rounded-lg py-2.5 font-display font-bold text-[11px] text-[#5a4d1f] tracking-wide">? MYSTERY ?</button>
+              <button data-btn class="btn-mystery rounded-lg py-2.5 font-display font-bold text-[11px] text-[#5a4d1f] tracking-wide">? MYSTERY ?</button>
+              <button data-btn class="btn-mystery rounded-lg py-2.5 font-display font-bold text-[11px] text-[#5a4d1f] tracking-wide">? MYSTERY ?</button>
+              <button data-btn class="btn-mystery rounded-lg py-2.5 font-display font-bold text-[11px] text-[#5a4d1f] tracking-wide">? MYSTERY ?</button>
+              <button data-btn class="btn-mystery rounded-lg py-2.5 font-display font-bold text-[11px] text-[#5a4d1f] tracking-wide">? MYSTERY ?</button>
+            </div>
+            <!-- coin + tray -->
+            <div class="m-4 rounded-xl bg-black/60 border border-white/10 p-3 flex items-center gap-3">
+              <button id="coinBtn" class="shrink-0 w-14 h-14 rounded-full bg-gradient-to-br from-[#ffe9a8] via-[#d4b84a] to-[#8a6d1c] border-2 border-[#fff3c4]/60 font-display font-black text-[#5a4d1f] text-sm shadow-[0_0_18px_rgba(255,233,168,.4)] hover:scale-105 active:scale-95 transition grid place-items-center">25¢</button>
+              <div class="flex-1">
+                <div class="font-mono2 text-[10px] uppercase tracking-[0.2em] text-white/50 mb-1">жми на монету, чтобы кинуть</div>
+                <div class="h-2 rounded-full bg-white/10 overflow-hidden"><div id="coinProgress" class="h-full bg-gradient-to-r from-[#E8D9A0] to-[#E61E2B] rounded-full transition-all duration-300" style="width:0%"></div></div>
+              </div>
+            </div>
+            <div class="mx-4 mb-4 rounded-xl bg-black/80 border border-white/10 overflow-hidden">
+              <div class="bg-white/10 px-3 py-1.5 font-mono2 text-[10px] uppercase tracking-[0.3em] text-white/60 text-center">↓ лоток выдачи ↓</div>
+              <div id="tray" class="h-[86px] relative flex items-center justify-center">
+                <span id="trayEmpty" class="font-mono2 text-[11px] text-white/30 uppercase tracking-widest">пусто… пока что</span>
+                <div id="trayCan" class="hidden can relative w-16 h-[62px] rounded-md items-center justify-center" style="--can-color:#E61E2B">
+                  <span id="trayCanLabel" class="absolute inset-0 grid place-items-center font-display font-black text-white text-[10px] text-center leading-tight px-1"></span>
+                </div>
+              </div>
+            </div>
+            <div class="absolute top-0 left-0 w-16 h-full bg-gradient-to-r from-white/15 to-transparent pointer-events-none"></div>
+          </div>
+        </div>
+        <p class="text-center font-hand text-xl text-white/50 mt-3 -rotate-1">настоящий тоже гудел. честно.</p>
+      </div>
+
+      <!-- Result panel -->
+      <div class="reveal-r space-y-4">
+        <div class="bg-[#141416] border border-white/10 rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+          <div class="absolute -right-10 -top-10 w-48 h-48 bg-[#E61E2B]/20 blur-[80px] rounded-full"></div>
+          <div class="font-mono2 text-[11px] uppercase tracking-[0.25em] text-[#E61E2B] mb-3">Чек автомата</div>
+          <div id="receiptEmpty" class="py-8 text-center">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-white/5 border border-dashed border-white/20 grid place-items-center mb-4">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="text-white/40"><path d="M6 8h12l-1.2 12H7.2L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+            </div>
+            <p class="text-white/50 text-sm max-w-xs mx-auto">Кинь три монетки по 25¢ и нажми любую кнопку Mystery — автомат выдаст тебе одну из легендарных банок.</p>
+          </div>
+          <div id="receipt" class="hidden relative">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <div id="drinkName" class="font-display font-black text-2xl sm:text-3xl leading-tight">Crystal Pepsi</div>
+                <div id="drinkYears" class="font-mono2 text-xs text-[#E8D9A0] mt-1 tracking-widest uppercase">1992–1994 • снята с производства</div>
+              </div>
+              <div id="drinkRarity" class="shrink-0 font-display text-[10px] font-bold uppercase tracking-widest bg-[#E61E2B] text-white px-3 py-1.5 rounded-full">Легенда</div>
+            </div>
+            <p id="drinkDesc" class="text-white/65 text-sm sm:text-[15px] leading-relaxed mt-4"></p>
+            <div class="mt-5 flex items-center gap-3 bg-black/40 border border-white/10 rounded-2xl p-3">
+              <div id="drinkCan" class="can relative w-14 h-20 rounded-md shrink-0" style="--can-color:#1a9bd7"></div>
+              <div class="flex-1 min-w-0">
+                <div class="flex justify-between text-[11px] font-mono2 uppercase tracking-widest text-white/50 mb-1.5"><span>редкость</span><span id="rarityVal">98%</span></div>
+                <div class="h-2.5 rounded-full bg-white/10 overflow-hidden"><div id="rarityBar" class="h-full rounded-full bg-gradient-to-r from-[#E8D9A0] via-[#E61E2B] to-[#9E0F1A] transition-all duration-700" style="width:0%"></div></div>
+                <div id="drinkFact" class="text-xs text-white/50 mt-2 italic"></div>
+              </div>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button id="againBtn" class="text-xs font-display font-bold uppercase tracking-wider bg-white/10 hover:bg-white/15 border border-white/15 rounded-xl px-4 py-2.5 transition">Ещё банку (+75¢)</button>
+              <button id="resetBtn" class="text-xs font-display font-bold uppercase tracking-wider text-white/50 hover:text-white rounded-xl px-4 py-2.5 transition">Вернуть монеты</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-3 gap-3">
+          <div class="bg-white/[0.04] border border-white/10 rounded-2xl p-4 text-center">
+            <div id="statSpent" class="font-display font-black text-2xl">$0.00</div>
+            <div class="font-mono2 text-[10px] uppercase tracking-[0.2em] text-white/45 mt-1">потрачено</div>
+          </div>
+          <div class="bg-white/[0.04] border border-white/10 rounded-2xl p-4 text-center">
+            <div id="statCans" class="font-display font-black text-2xl">0</div>
+            <div class="font-mono2 text-[10px] uppercase tracking-[0.2em] text-white/45 mt-1">банок выдано</div>
+          </div>
+          <div class="bg-white/[0.04] border border-white/10 rounded-2xl p-4 text-center">
+            <div id="statRare" class="font-display font-black text-2xl text-[#E8D9A0]">—</div>
+            <div class="font-mono2 text-[10px] uppercase tracking-[0.2em] text-white/45 mt-1">редчайшая находка</div>
+          </div>
+        </div>
+
+        <div class="bg-[#E8D9A0]/5 border border-[#E8D9A0]/20 rounded-2xl p-4 flex gap-3 items-start">
+          <svg class="shrink-0 mt-0.5 text-[#E8D9A0]" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          <p class="text-xs text-white/60 leading-relaxed">Все вкусы в симуляторе — реальные: очевидцы действительно сообщали, что доставали из автомата <strong class="text-white/85">Crystal Pepsi, Hubba Bubba Soda, Pepsi A.M. и Lemon-Lime Slice</strong> спустя десятилетия после снятия их с производства. Откуда их брали — неизвестно до сих пор.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MAP -->
+<section id="map" class="relative py-20 sm:py-28 bg-[#0E0E10] border-y border-white/10 overflow-hidden">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6">
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-10 reveal">
+      <div>
+        <div class="font-mono2 text-xs uppercase tracking-[0.3em] text-[#E61E2B] mb-3">04 — Интерактивная карта</div>
+        <h2 class="font-display font-black text-3xl sm:text-5xl leading-tight">Где стоял.<br><span class="text-white/30">Где видели. Где искать.</span></h2>
+      </div>
+      <p class="text-white/60 max-w-md text-sm sm:text-base">Три точки на карте Сиэтла, связанные с легендой. Нажми на маркер или на карточку, чтобы «перелететь» к месту.</p>
+    </div>
+
+    <div class="grid lg:grid-cols-[340px_1fr] gap-4 sm:gap-5">
+      <div class="space-y-3 order-2 lg:order-1">
+        <button data-loc="home" class="loc-card reveal-l w-full text-left bg-[#141416] border-2 border-[#E61E2B]/60 rounded-2xl p-5 hover:bg-[#1a1a1e] transition group relative overflow-hidden">
+          <div class="absolute left-0 top-0 bottom-0 w-1 bg-[#E61E2B]"></div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono2 text-[10px] uppercase tracking-[0.25em] text-[#E61E2B]">Точка 01 • Дом</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#E61E2B] animate-pulse"></span>
+          </div>
+          <h3 class="font-display font-bold text-base sm:text-lg leading-snug">918 E John St — Broadway Locksmith</h3>
+          <p class="text-white/55 text-[13px] mt-1.5 leading-relaxed">Угол John St и 10th Ave E. Здесь автомат простоял 20+ лет — до 29 июня 2018 года.</p>
+          <div class="font-mono2 text-[10px] text-white/35 mt-2 tracking-widest">47.6200°N, 122.3199°W</div>
+        </button>
+        <button data-loc="needle" class="loc-card reveal-l w-full text-left bg-[#141416] border border-white/10 rounded-2xl p-5 hover:border-[#E61E2B]/50 hover:bg-[#1a1a1e] transition relative overflow-hidden">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono2 text-[10px] uppercase tracking-[0.25em] text-[#E8D9A0]">Точка 02 • Мистификация</span>
+          </div>
+          <h3 class="font-display font-bold text-base sm:text-lg leading-snug">Спейс-Нидл — «фото с прогулки»</h3>
+          <p class="text-white/55 text-[13px] mt-1.5 leading-relaxed">После исчезновения страница автомата постила фотомонтажи: он «гуляет» по Сиэтлу.</p>
+          <div class="font-mono2 text-[10px] text-white/35 mt-2 tracking-widest">47.6205°N, 122.3493°W</div>
+        </button>
+        <button data-loc="shore" class="loc-card reveal-l w-full text-left bg-[#141416] border border-white/10 rounded-2xl p-5 hover:border-[#E61E2B]/50 hover:bg-[#1a1a1e] transition relative overflow-hidden">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono2 text-[10px] uppercase tracking-[0.25em] text-[#E8D9A0]">Точка 03 • След 2022</span>
+          </div>
+          <h3 class="font-display font-bold text-base sm:text-lg leading-snug">Шорлайн — 17503 8th Ave NE</h3>
+          <p class="text-white/55 text-[13px] mt-1.5 leading-relaxed">В октябре 2022-го автомат якобы заметили у частного дома в пригороде. Вскоре след снова потерян.</p>
+          <div class="font-mono2 text-[10px] text-white/35 mt-2 tracking-widest">47.7630°N, 122.3220°W</div>
+        </button>
+        <div class="reveal-l bg-[#E61E2B]/10 border border-[#E61E2B]/30 rounded-2xl p-5">
+          <div class="flex gap-2.5 items-start">
+            <svg class="shrink-0 mt-0.5 text-[#E61E2B]" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+            <p class="text-xs text-white/65 leading-relaxed"><strong class="text-white">Хочешь увидеть место?</strong> Мастерская Broadway Locksmith работает до сих пор. Автомата там больше нет — но тротуар, труба и неон Капитол-Хилл остались теми же.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal-r order-1 lg:order-2 relative rounded-3xl overflow-hidden border border-white/15 shadow-[0_30px_80px_rgba(0,0,0,.6)] min-h-[420px] sm:min-h-[540px]">
+        <div id="leafletMap" class="absolute inset-0 z-10"></div>
+        <div class="absolute top-3 left-3 z-[500] nav-blur bg-black/60 border border-white/15 rounded-xl px-3 py-2 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#E61E2B] animate-pulse"></span>
+          <span class="font-mono2 text-[10px] uppercase tracking-[0.2em] text-white/80">Seattle • live map</span>
+        </div>
+        <div id="mapInfo" class="absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-sm z-[500] nav-blur bg-black/70 border border-white/15 rounded-2xl p-4">
+          <div id="mapInfoKicker" class="font-mono2 text-[10px] uppercase tracking-[0.25em] text-[#E61E2B] mb-1">Точка 01 • Дом легенды</div>
+          <div id="mapInfoTitle" class="font-display font-bold text-sm">918 E John St, Capitol Hill</div>
+          <div id="mapInfoText" class="text-white/60 text-xs mt-1 leading-relaxed">Оригинальное место. Автомат стоял прямо у витрины мастерской ключей, подключённый к её электросети.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LEGENDS -->
+<section id="legends" class="relative py-20 sm:py-28 overflow-hidden">
+  <div class="absolute -right-32 top-20 w-[420px] h-[420px] bg-[#E61E2B]/10 blur-[130px] rounded-full pointer-events-none"></div>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6">
+    <div class="text-center mb-12 reveal">
+      <div class="font-mono2 text-xs uppercase tracking-[0.3em] text-[#E61E2B] mb-3">05 — Городские легенды</div>
+      <h2 class="font-display font-black text-3xl sm:text-5xl lg:text-6xl">Кто заправлял<br><span class="stroke-text">невидимый автомат?</span></h2>
+      <p class="text-white/60 mt-4 max-w-2xl mx-auto">Шесть главных теорий Капитол-Хилл — от призраков до правительственных экспериментов. Выбери, во что веришь ты.</p>
+    </div>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5" id="legendsGrid">
+      <!-- 1 -->
+      <article class="legend-card reveal bg-[#121214] border border-white/10 rounded-3xl p-6 sm:p-7 relative overflow-hidden flex flex-col">
+        <div class="legend-num font-display font-black text-6xl absolute top-4 right-5 select-none">01</div>
+        <div class="w-12 h-12 rounded-2xl bg-[#E61E2B]/15 border border-[#E61E2B]/30 grid place-items-center mb-5 relative">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E61E2B" stroke-width="1.8"><path d="M12 2a8 8 0 0 0-8 8v12l3-2 2.5 2 2.5-2 2.5 2 2.5-2 3 2V10a8 8 0 0 0-8-8z"/><circle cx="9" cy="10" r="1" fill="#E61E2B"/><circle cx="15" cy="10" r="1" fill="#E61E2B"/></svg>
+        </div>
+        <h3 class="font-display font-bold text-xl mb-2 relative">Призрак автомата</h3>
+        <p class="text-white/60 text-sm leading-relaxed flex-1 relative">Самая старая версия. Ржавый гул ночью, ледяные банки в жару, вкусы из прошлого — автомат одержим духом старого Сиэтла. Журналистка Vice писала: его вид был «необычным и даже пугающим».</p>
+        <div class="mt-5 relative">
+          <div class="flex justify-between font-mono2 text-[10px] uppercase tracking-widest text-white/45 mb-1.5"><span>Жуть</span><span>95%</span></div>
+          <div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="legend-bar h-full rounded-full bg-[#E61E2B] transition-all duration-1000" data-w="95%" style="width:0%"></div></div>
+          <div class="flex justify-between font-mono2 text-[10px] uppercase tracking-widest text-white/45 mb-1.5 mt-3"><span>Правдоподобие</span><span>22%</span></div>
+          <div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="legend-bar h-full rounded-full bg-[#E8D9A0] transition-all duration-1000" data-w="22%" style="width:0%"></div></div>
+        </div>
+      </article>
+      <!-- 2 -->
+      <article class="legend-card reveal bg-[#121214] border border-white/10 rounded-3xl p-6 sm:p-7 relative overflow-hidden flex flex-col">
+        <div class="legend-num font-display font-black text-6xl absolute top-4 right-5 select-none">02</div>
+        <div class="w-12 h-12 rounded-2xl bg-[#E8D9A0]/10 border border-[#E8D9A0]/30 grid place-items-center mb-5 relative">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E8D9A0" stroke-width="1.8"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 4l3 3M14 7l3 3"/></svg>
+        </div>
+        <h3 class="font-display font-bold text-xl mb-2 relative">Хозяин-невидимка из мастерской</h3>
+        <p class="text-white/60 text-sm leading-relaxed flex-1 relative">Главная рациональная теория: автоматом владеют сами Broadway Locksmith. Косвенные улики — питание от мастерской и тяжёлый замок, явно купленный там же. Но сотрудники всё отрицают уже 20 лет.</p>
+        <div class="mt-5 relative">
+          <div class="flex justify-between font-mono2 text-[10px] uppercase tracking-widest text-white/45 mb-1.5"><span>Жуть</span><span>30%</span></div>
+          <div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="legend-bar h-full rounded-full bg-[#E61E2B] transition-all duration-1000" data-w="30%" style="width:0%"></div></div>
+          <div class="flex justify-between font-mono2 text-[10px] uppercase tracking-widest text-white/45 mb-1.5 mt-3"><span>Правдоподобие</span><span>81%</span></div>
+          <div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="legend-bar h-full rounded-full bg-[#E8D9A0] transition-all duration-1000" data-w="81%" style="width:0%"></div></div>
+        </div>
+      </article>
+      <!-- 3 -->
+      <article class="legend-card reveal bg-[#121214] border border-white/10 rounded-3xl p-6 sm:p-7 relative overflow-hidden flex flex-col">
+        <div class="legend-num font-display font-black text-6xl absolute top-4 right-5 select-none">03</div>
+        <div class="w-12 h-12 rounded-2xl bg-white/5 border border-white/20 grid place-items-center mb-5 relative">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+        </div>
+        <h3 class="font-display font-bold text-xl mb-2 relative">Эксперимент корпораций</h3>
+        <p class="text-white/60 text-sm leading-relaxed flex-1 relative">Тест вкусовых предпочтений: Coca-Cola и Pepsi тайно изучают, что выберет район хипстеров и гранжа, подсовывая снятые с производства вкусы. Идеальная слепая дегустация длиной в 20 лет.</p>
+        <div class="mt-5 relative">
+          <div class="flex justify-between font-mono2 text-[10px] uppercase tracking-widest text-white/45 mb-1.5"><span>Жуть</span><span>55%</span></div>
+          <div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="legend-bar h-full rounded-full bg-[#E61E2B] transition-all duration-1000" data-w="55%" style="width:0%"></div></div>
+          <div class="flex justify-between font-mono2 text-[10px] uppercase tracking-widest text-white/45 mb-1.5 mt-3"><span>Правдоподобие</span><span>47%</span></div>
+          <div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="legend-bar h-full rounded-full bg-[#E8D9A0] transition-all duration-1000" data-w="47%" style="width:0%"></div></div>
+        </div>
+      </article>
+      <!-- 4 -->
+      <article class="legend-card reveal bg-[#121214] border border-white/10 rounded-3xl p-6 sm:p-7 relative overflow-hidden flex flex-col">
+        <div class="legend-num font-display font-black text-6xl absolute top-4 right-5 select-none">04</div>
+        <div class="w-12 h-12 rounded-2xl bg-[#1a9bd7]/10 border border-[#1a9bd7]/40 grid place-items-center mb-5 relative">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7cc7ec" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+        </div>
+        <h3 class="font-display font-bold text-xl mb-2 relative">Путешественник во времени</h3>
+        <p class="text-white/60 text-sm leading-relaxed flex-1 relative">Откуда ещё взяться Pepsi A.M. 1989 года и жвачечной газировке Hubba Bubba 1987-го? Кто-то пополняет автомат, прыгая в прошлое за свежими партиями. Потому и не попадается: приходит ночью, из 1987-го.</p>
+        <div class="mt-5 relative">
+          <div class="flex justify-between font-mono2 text-[10px] uppercase tracking-widest text-white/45 mb-1.5"><span>Жуть</span><span>70%</span></div>
+          <div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="legend-bar h-full rounded-full bg-[#E61E2B] transition-all duration-1000" data-w="70%" style="width:0%"></div></div>
+          <div class="flex justify-between font-mono2 text-[10px] uppercase tracking-widest text-white/45 mb-1.5 mt-3"><span>Правдоподобие</span><span>12%</span></div>
+          <div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="legend-bar h-full rounded-full bg-[#E8D9A0] transition-all duration-1000" data-w="12%" style="width:0%"></div></div>
+        </div>
+      </article>
+      <!-- 5 -->
+      <article class="legend-card reveal bg-[#121214] border border-[#E61E2B]/40 rounded-3xl p-6 sm:p-7 relative overflow-hidden flex flex-col shadow-[0_0_40px_rgba(230,30,43,.15)]">
+        <div class="absolute top-4 left-6 font-mono2 text-[10px] uppercase tracking-[0.2em] bg-[#E61E2B] text-white px-2.5 py-1 rounded-full">Выбор редакции</div>
+        <div class="legend-num font-display font-black text-6xl absolute top-4 right-5 select-none">05</div>
+        <div class="w-12 h-12 rounded-2xl bg-[#E61E2B]/15 border border-[#E61E2B]/30 grid place-items-center mb-5 mt-8 relative">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E61E2B" stroke-width="1.8"><path d="M12 19l7-7a4.95 4.95 0 0 0-7-7l-7 7v7h7z"/><path d="M5 15l3.5-3.5"/></svg>
+        </div>
+        <h3 class="font-display font-bold text-xl mb-2 relative">Арт-перформанс длиной в жизнь</h3>
+        <p class="text-white/60 text-sm leading-relaxed flex-1 relative">Капитол-Хилл — район художников, гранжа и контркультуры. Анонимный художник (или коллектив) превратил тротуар в галерею: автомат — скульптура, газировка — экспонат, а мы все — участники. Исчезновение в 2018-м — финальный акт.</p>
+        <div class="mt-5 relative">
+          <div class="flex justify-between font-mono2 text-[10px] uppercase tracking-widest text-white/45 mb-1.5"><span>Жуть</span><span>40%</span></div>
+          <div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="legend-bar h-full rounded-full bg-[#E61E2B] transition-all duration-1000" data-w="40%" style="width:0%"></div></div>
+          <div class="flex justify-between font-mono2 text-[10px] uppercase tracking-widest text-white/45 mb-1.5 mt-3"><span>Правдоподобие</span><span>76%</span></div>
+          <div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="legend-bar h-full rounded-full bg-[#E8D9A0] transition-all duration-1000" data-w="76%" style="width:0%"></div></div>
+        </div>
+      </article>
+      <!-- 6 -->
+      <article class="legend-card reveal bg-[#121214] border border-white/10 rounded-3xl p-6 sm:p-7 relative overflow-hidden flex flex-col">
+        <div class="legend-num font-display font-black text-6xl absolute top-4 right-5 select-none">06</div>
+        <div class="w-12 h-12 rounded-2xl bg-[#9b59b6]/10 border border-[#9b59b6]/40 grid place-items-center mb-5 relative">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c39bd3" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="#c39bd3"/></svg>
+        </div>
+        <h3 class="font-display font-bold text-xl mb-2 relative">Портал в 1970-е</h3>
+        <p class="text-white/60 text-sm leading-relaxed flex-1 relative">Автомат не пополняют — он сам соединён со складом 1974 года через разлом пространства. Потому мэрия и не нашла разрешений: по документам 1970-х автомат стоит легально. А в 2018-м портал просто закрылся.</p>
+        <div class="mt-5 relative">
+          <div class="flex justify-between font-mono2 text-[10px] uppercase tracking-widest text-white/45 mb-1.5"><span>Жуть</span><span>88%</span></div>
+          <div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="legend-bar h-full rounded-full bg-[#E61E2B] transition-all duration-1000" data-w="88%" style="width:0%"></div></div>
+          <div class="flex justify-between font-mono2 text-[10px] uppercase tracking-widest text-white/45 mb-1.5 mt-3"><span>Правдоподобие</span><span>9%</span></div>
+          <div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="legend-bar h-full rounded-full bg-[#E8D9A0] transition-all duration-1000" data-w="9%" style="width:0%"></div></div>
+        </div>
+      </article>
+    </div>
+
+    <!-- poll -->
+    <div class="reveal mt-8 max-w-3xl mx-auto bg-gradient-to-br from-[#1a1a1e] to-[#101012] border border-white/12 rounded-3xl p-6 sm:p-8 text-center relative overflow-hidden">
+      <div class="absolute -top-16 left-1/2 -translate-x-1/2 w-72 h-32 bg-[#E61E2B]/25 blur-[70px] rounded-full"></div>
+      <h3 class="font-display font-bold text-xl sm:text-2xl relative">Голосование: твоя теория?</h3>
+      <p class="text-white/55 text-sm mt-1 relative">Нажми — голос сохранится в твоём браузере</p>
+      <div id="poll" class="grid sm:grid-cols-3 gap-2.5 mt-6 relative">
+        <button data-vote="ghost" class="vote-btn border border-white/15 bg-white/5 hover:border-[#E61E2B]/60 hover:bg-[#E61E2B]/10 rounded-2xl px-3 py-3.5 transition text-sm font-bold">Призрак <span class="block text-[11px] font-mono2 font-normal text-white/45 mt-1 vote-count" data-count="ghost">0 голосов</span></button>
+        <button data-vote="locksmith" class="vote-btn border border-white/15 bg-white/5 hover:border-[#E61E2B]/60 hover:bg-[#E61E2B]/10 rounded-2xl px-3 py-3.5 transition text-sm font-bold">Мастерская <span class="block text-[11px] font-mono2 font-normal text-white/45 mt-1 vote-count" data-count="locksmith">0 голосов</span></button>
+        <button data-vote="art" class="vote-btn border border-white/15 bg-white/5 hover:border-[#E61E2B]/60 hover:bg-[#E61E2B]/10 rounded-2xl px-3 py-3.5 transition text-sm font-bold">Арт-проект <span class="block text-[11px] font-mono2 font-normal text-white/45 mt-1 vote-count" data-count="art">0 голосов</span></button>
+        <button data-vote="corp" class="vote-btn border border-white/15 bg-white/5 hover:border-[#E61E2B]/60 hover:bg-[#E61E2B]/10 rounded-2xl px-3 py-3.5 transition text-sm font-bold">Корпорации <span class="block text-[11px] font-mono2 font-normal text-white/45 mt-1 vote-count" data-count="corp">0 голосов</span></button>
+        <button data-vote="time" class="vote-btn border border-white/15 bg-white/5 hover:border-[#E61E2B]/60 hover:bg-[#E61E2B]/10 rounded-2xl px-3 py-3.5 transition text-sm font-bold">Время <span class="block text-[11px] font-mono2 font-normal text-white/45 mt-1 vote-count" data-count="time">0 голосов</span></button>
+        <button data-vote="portal" class="vote-btn border border-white/15 bg-white/5 hover:border-[#E61E2B]/60 hover:bg-[#E61E2B]/10 rounded-2xl px-3 py-3.5 transition text-sm font-bold">Портал <span class="block text-[11px] font-mono2 font-normal text-white/45 mt-1 vote-count" data-count="portal">0 голосов</span></button>
+      </div>
+      <div id="pollResult" class="relative mt-4 font-hand text-2xl text-[#E8D9A0] min-h-[2rem]"></div>
+    </div>
+  </div>
+</section>
+
+<!-- FLAVORS -->
+<section id="flavors" class="relative py-20 sm:py-28 bg-[#0E0E10] border-y border-white/10 overflow-hidden">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 reveal">
+      <div>
+        <div class="font-mono2 text-xs uppercase tracking-[0.3em] text-[#E61E2B] mb-3">06 — Архив вкусов</div>
+        <h2 class="font-display font-black text-3xl sm:text-5xl">Газировка-призрак</h2>
+      </div>
+      <div class="flex items-center gap-2 text-white/40 font-mono2 text-xs uppercase tracking-widest">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        листай вбок
+      </div>
+    </div>
+  </div>
+  <div class="reveal">
+    <div class="flavor-scroll flex gap-4 overflow-x-auto px-4 sm:px-6 pb-4 max-w-7xl mx-auto snap-x">
+      <div class="snap-start shrink-0 w-[260px] sm:w-[300px] bg-gradient-to-b from-[#d7f0fd] to-[#9fd4ef] text-black rounded-3xl p-6 relative overflow-hidden">
+        <div class="font-mono2 text-[10px] uppercase tracking-[0.25em] opacity-60">1992–1994 • PepsiCo</div>
+        <h3 class="font-display font-black text-2xl mt-1 leading-tight">Crystal Pepsi</h3>
+        <p class="text-[13px] mt-2 opacity-75 leading-relaxed">Прозрачная кола — главный провал и главная легенда 90-х. Выпасть из автомата в 2010-х она просто не могла. Но выпадала.</p>
+        <div class="can relative w-16 h-24 rounded-lg mt-4 mx-auto" style="--can-color:#bfe6f7"></div>
+        <span class="absolute top-4 right-4 font-display font-black text-black/10 text-5xl">92</span>
+      </div>
+      <div class="snap-start shrink-0 w-[260px] sm:w-[300px] bg-gradient-to-b from-[#ffc7e8] to-[#f078b8] text-black rounded-3xl p-6 relative overflow-hidden">
+        <div class="font-mono2 text-[10px] uppercase tracking-[0.25em] opacity-60">1987–199? • Hubba Bubba</div>
+        <h3 class="font-display font-black text-2xl mt-1 leading-tight">Bubble Gum Soda</h3>
+        <p class="text-[13px] mt-2 opacity-75 leading-relaxed">Газировка со вкусом жвачки. Выпускалась пару лет в конце 80-х и сгинула. Вкус детства, который помнят единицы.</p>
+        <div class="can relative w-16 h-24 rounded-lg mt-4 mx-auto" style="--can-color:#e84a9e"></div>
+        <span class="absolute top-4 right-4 font-display font-black text-black/10 text-5xl">87</span>
+      </div>
+      <div class="snap-start shrink-0 w-[260px] sm:w-[300px] bg-gradient-to-b from-[#1c1c22] to-[#0c0c10] text-white rounded-3xl p-6 relative overflow-hidden border border-white/15">
+        <div class="font-mono2 text-[10px] uppercase tracking-[0.25em] text-white/50">1989–1990 • тест Pepsi</div>
+        <h3 class="font-display font-black text-2xl mt-1 leading-tight">Pepsi A.M.</h3>
+        <p class="text-[13px] mt-2 text-white/60 leading-relaxed">«Утренняя пепси» с повышенным кофеином. Тестировалась меньше года и провалилась. Банка из автомата — как письмо из 1989-го.</p>
+        <div class="can relative w-16 h-24 rounded-lg mt-4 mx-auto" style="--can-color:#2b2b33"></div>
+        <span class="absolute top-4 right-4 font-display font-black text-white/10 text-5xl">89</span>
+      </div>
+      <div class="snap-start shrink-0 w-[260px] sm:w-[300px] bg-gradient-to-b from-[#e4f9b8] to-[#9ed65c] text-black rounded-3xl p-6 relative overflow-hidden">
+        <div class="font-mono2 text-[10px] uppercase tracking-[0.25em] opacity-60">1980-е • заменена в 2000</div>
+        <h3 class="font-display font-black text-2xl mt-1 leading-tight">Lemon-Lime Slice</h3>
+        <p class="text-[13px] mt-2 opacity-75 leading-relaxed">Предок Sierra Mist. В 2000-м линейку закрыли — но автомат на Капитол-Хилл продолжал выдавать её годами.</p>
+        <div class="can relative w-16 h-24 rounded-lg mt-4 mx-auto" style="--can-color:#7ac74f"></div>
+        <span class="absolute top-4 right-4 font-display font-black text-black/10 text-5xl">80</span>
+      </div>
+      <div class="snap-start shrink-0 w-[260px] sm:w-[300px] bg-gradient-to-b from-[#8a2be2] to-[#4b0f8c] text-white rounded-3xl p-6 relative overflow-hidden">
+        <div class="font-mono2 text-[10px] uppercase tracking-[0.25em] text-white/60">1995–2002 • Coca-Cola</div>
+        <h3 class="font-display font-black text-2xl mt-1 leading-tight">Surge</h3>
+        <p class="text-[13px] mt-2 text-white/70 leading-relaxed">Кислотно-зелёный энергетик эпохи экстремального спорта. Культ, revival-кампании фанатов и редкий гость автомата.</p>
+        <div class="can relative w-16 h-24 rounded-lg mt-4 mx-auto" style="--can-color:#5ec72e"></div>
+        <span class="absolute top-4 right-4 font-display font-black text-white/10 text-5xl">95</span>
+      </div>
+      <div class="snap-start shrink-0 w-[260px] sm:w-[300px] bg-gradient-to-b from-[#FFF6E3] to-[#d9c98e] text-black rounded-3xl p-6 relative overflow-hidden">
+        <div class="font-mono2 text-[10px] uppercase tracking-[0.25em] opacity-60">1963–2020 • Coca-Cola</div>
+        <h3 class="font-display font-black text-2xl mt-1 leading-tight">Tab</h3>
+        <p class="text-[13px] mt-2 opacity-75 leading-relaxed">Первая диетическая газировка в истории. Розовая банка — символ 70-х. Идеальный напиток для автомата из 70-х.</p>
+        <div class="can relative w-16 h-24 rounded-lg mt-4 mx-auto" style="--can-color:#e86a8a"></div>
+        <span class="absolute top-4 right-4 font-display font-black text-black/10 text-5xl">63</span>
+      </div>
+    </div>
+  </div>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 mt-6">
+    <div class="reveal relative rounded-3xl overflow-hidden border border-white/10">
+      <img src="https://images.pexels.com/photos/4424291/pexels-photo-4424291.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200" alt="Ночной Сиэтл" class="w-full h-[220px] sm:h-[300px] object-cover">
+      <div class="absolute inset-0 bg-gradient-to-r from-black/85 via-black/40 to-transparent"></div>
+      <div class="absolute inset-0 flex items-center p-6 sm:p-10">
+        <div class="max-w-lg">
+          <div class="font-mono2 text-[11px] uppercase tracking-[0.3em] text-[#E8D9A0] mb-2">Сиэтл ночью</div>
+          <p class="font-display font-bold text-lg sm:text-2xl leading-snug">Где-то там, между неоном Бродвея и тишиной жилых улиц, до сих пор гудит пустое место на тротуаре.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DISAPPEARANCE -->
+<section id="gone" class="relative py-20 sm:py-28 overflow-hidden">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 grid lg:grid-cols-2 gap-10 items-center">
+    <div class="reveal-l">
+      <div class="font-mono2 text-xs uppercase tracking-[0.3em] text-[#E61E2B] mb-3">07 — Исчезновение</div>
+      <h2 class="font-display font-black text-3xl sm:text-5xl leading-tight">Ушёл прогуляться.<br><span class="text-white/30">И не вернулся.</span></h2>
+      <div class="mt-6 space-y-4 text-white/65 text-[15px] leading-relaxed">
+        <p>Утром <strong class="text-white">29 июня 2018 года</strong> жители обнаружили пустой тротуар. Город как раз ремонтировал остановку рядом — идеальное прикрытие. Автомат был <strong class="text-white">аккуратно отключён от сети</strong>: «снято с заботой и намеренно», скажет позже сотрудник мастерской.</p>
+        <p>На металлической трубе висела записка от руки. А на Facebook-странице автомата — с 23 тысячами подписчиков — появился пост. Орфография оригинала сохранена.</p>
+      </div>
+      <div class="mt-6 bg-[#141416] border border-white/10 rounded-2xl p-5 flex gap-4">
+        <div class="w-12 h-12 rounded-full bg-gradient-to-b from-[#ff2e3b] to-[#9E0F1A] grid place-items-center font-display font-black text-white text-xl shrink-0">?</div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap"><span class="font-bold text-sm">Mystery Soda Machine</span><span class="font-mono2 text-[10px] text-white/40">• 29 июня 2018</span></div>
+          <p class="text-sm text-white/75 mt-1">Going for a walk, need to find myself. Maybe take a shower even.</p>
+          <p class="text-xs text-white/40 mt-1 italic">«Ухожу прогуляться, надо найти себя. Может, даже приму душ».</p>
+          <div class="flex gap-4 mt-3 text-[11px] font-mono2 uppercase tracking-widest text-white/40"><span>♥ 4.2K</span><span>↗ 1.8K</span><span>✉ 967</span></div>
+        </div>
+      </div>
+      <p class="mt-4 text-sm text-white/45">Журналистка <em>Seattle Met</em> Эллисон Уильямс позже напишет с грустью: Капитол-Хилл стал слишком корпоративным — и, возможно, район «больше недостаточно странный для настоящей загадки».</p>
+    </div>
+    <div class="reveal-r flex flex-col items-center gap-5">
+      <div class="paper-note rounded-xl px-10 py-12 sm:px-14 relative rotate-[-3deg] max-w-sm w-full text-center shadow-2xl">
+        <span class="tape absolute -top-3 left-8 right-8 py-1.5 text-[10px] font-mono2 uppercase tracking-[0.3em] text-black/50">Примотано к трубе • 29.06.2018</span>
+        <div class="font-hand text-5xl sm:text-6xl leading-none mt-2">Went<br>for a walk.</div>
+        <div class="font-mono2 text-[10px] uppercase tracking-[0.3em] opacity-50 mt-4">— mystery soda machine</div>
+        <div class="absolute -bottom-4 -right-3 stamp text-[#E61E2B] font-display text-xs font-black uppercase tracking-widest px-3 py-1.5 rounded rotate-[12deg] bg-[#FFF9E8]/80">Пропавший</div>
+      </div>
+      <div class="grid grid-cols-2 gap-3 w-full max-w-sm">
+        <img src="https://images.pexels.com/photos/30750073/pexels-photo-30750073.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940" alt="Неоновые автоматы ночью" class="rounded-2xl h-40 w-full object-cover border border-white/10">
+        <img src="https://images.pexels.com/photos/34414111/pexels-photo-34414111.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200" alt="Вывеска Pike Place Market в Сиэтле" class="rounded-2xl h-40 w-full object-cover border border-white/10">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="relative py-16 sm:py-20">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6">
+    <div class="reveal relative bg-gradient-to-br from-[#E61E2B] via-[#b3121e] to-[#5c0810] rounded-[2rem] p-8 sm:p-12 overflow-hidden text-center shadow-[0_40px_100px_rgba(230,30,43,.35)]">
+      <div class="absolute inset-0 opacity-15" style="background-image:radial-gradient(circle at 20% 20%, #fff 1.5px, transparent 1.5px), radial-gradient(circle at 80% 60%, #fff 1.5px, transparent 1.5px); background-size:34px 34px;"></div>
+      <div class="font-display font-black text-[18vw] sm:text-8xl absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white/10 select-none pointer-events-none whitespace-nowrap">? ? ?</div>
+      <div class="relative">
+        <div class="font-mono2 text-[11px] uppercase tracking-[0.35em] text-white/80 mb-3">Эпилог</div>
+        <h2 class="font-display font-black text-3xl sm:text-5xl leading-tight">Если увидишь красный автомат —<br>не проходи мимо</h2>
+        <p class="text-white/85 mt-4 max-w-xl mx-auto text-sm sm:text-base">Опусти доллар. Нажми Mystery. Возможно, именно твоя банка станет новой главой легенды Капитол-Хилл.</p>
+        <div class="mt-7 flex flex-wrap justify-center gap-3">
+          <a href="#machine" class="bg-white text-[#9E0F1A] font-display text-xs sm:text-sm font-bold uppercase tracking-wider px-7 py-4 rounded-2xl hover:bg-[#FFF6E3] transition shadow-xl">Сыграть ещё раз</a>
+          <a href="#map" class="border-2 border-white/50 text-white font-display text-xs sm:text-sm font-bold uppercase tracking-wider px-7 py-4 rounded-2xl hover:bg-white/10 transition">Открыть карту</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="border-t border-white/10 bg-black/60 pt-12 pb-8">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6">
+    <div class="grid md:grid-cols-3 gap-8 mb-10">
+      <div>
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-10 h-10 rounded-xl bg-gradient-to-b from-[#ff2e3b] to-[#9E0F1A] border border-white/20 grid place-items-center font-display text-white text-lg" style="font-weight:900">?</span>
+          <span class="font-display font-extrabold text-sm">MYSTERY <span class="text-[#E61E2B]">SODA</span></span>
+        </div>
+        <p class="text-white/45 text-[13px] leading-relaxed">Фанатский некоммерческий проект о главной городской легенде Сиэтла. Все истории основаны на публикациях прессы и свидетельствах очевидцев.</p>
+      </div>
+      <div>
+        <div class="font-mono2 text-[11px] uppercase tracking-[0.25em] text-white/40 mb-4">Навигация</div>
+        <div class="grid grid-cols-2 gap-2 text-sm">
+          <a href="#history" class="text-white/60 hover:text-white transition">История</a>
+          <a href="#timeline" class="text-white/60 hover:text-white transition">Хроника</a>
+          <a href="#machine" class="text-white/60 hover:text-white transition">Автомат</a>
+          <a href="#map" class="text-white/60 hover:text-white transition">Карта</a>
+          <a href="#legends" class="text-white/60 hover:text-white transition">Легенды</a>
+          <a href="#flavors" class="text-white/60 hover:text-white transition">Вкусы</a>
+        </div>
+      </div>
+      <div>
+        <div class="font-mono2 text-[11px] uppercase tracking-[0.25em] text-white/40 mb-4">Источники</div>
+        <ul class="text-[13px] text-white/60 space-y-2">
+          <li>Wikipedia — Capitol Hill mystery soda machine</li>
+          <li>Atlas Obscura — Mystery Soda Machine</li>
+          <li>The Seattle Times, Seattle Met, The Stranger, Vice</li>
+          <li>Фото: Pexels (Erik Mclean, Josh Hild и др.)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="font-mono2 text-[11px] text-white/35 tracking-widest uppercase">© 2026 • 918 E John St • Went for a walk</div>
+      <div class="font-hand text-xl text-white/40 -rotate-2">сделано с любовью к странностям</div>
+    </div>
+  </div>
+</footer>
+
+<!-- back to top -->
+<button id="toTop" class="fixed bottom-5 right-5 z-[70] w-12 h-12 rounded-2xl bg-[#E61E2B] text-white shadow-[0_10px_30px_rgba(230,30,43,.5)] grid place-items-center opacity-0 translate-y-4 pointer-events-none transition-all duration-300 hover:bg-[#ff2e3b]" aria-label="Наверх">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Preloader ---------- */
+  window.addEventListener("load", () => {
+    setTimeout(() => document.getElementById("preloader").classList.add("done"), 900);
+  });
+  setTimeout(() => document.getElementById("preloader").classList.add("done"), 3200);
+
+  /* ---------- Mobile menu ---------- */
+  const burger = document.getElementById("burger");
+  const mobileMenu = document.getElementById("mobileMenu");
+  burger.addEventListener("click", () => mobileMenu.classList.toggle("hidden"));
+  mobileMenu.querySelectorAll("a").forEach(a => a.addEventListener("click", () => mobileMenu.classList.add("hidden")));
+
+  /* ---------- Reveal on scroll ---------- */
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add("visible");
+        e.target.querySelectorAll(".legend-bar").forEach(b => { b.style.width = b.dataset.w; });
+        if (e.target.classList.contains("legend-card")) {
+          e.target.querySelectorAll(".legend-bar").forEach(b => { b.style.width = b.dataset.w; });
+        }
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  document.querySelectorAll(".reveal, .reveal-l, .reveal-r").forEach(el => io.observe(el));
+  // legend bars inside grid observed separately
+  const ioBars = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.style.width = e.target.dataset.w; ioBars.unobserve(e.target); } });
+  }, { threshold: 0.4 });
+  document.querySelectorAll(".legend-bar").forEach(b => ioBars.observe(b));
+
+  /* ---------- Counters ---------- */
+  const counterIO = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const el = e.target, to = +el.dataset.to, dur = 1400, t0 = performance.now();
+      (function tick(t){
+        const p = Math.min((t - t0) / dur, 1);
+        el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3)));
+        if (p < 1) requestAnimationFrame(tick);
+      })(t0);
+      counterIO.unobserve(el);
+    });
+  }, { threshold: 0.5 });
+  document.querySelectorAll(".counter").forEach(el => counterIO.observe(el));
+
+  /* ---------- Timeline progress ---------- */
+  const prog = document.getElementById("timelineProgress");
+  const tlSection = document.getElementById("timeline");
+  function updateProg(){
+    const r = tlSection.getBoundingClientRect();
+    const total = r.height - window.innerHeight * 0.5;
+    const done = Math.min(Math.max(-r.top + window.innerHeight * 0.25, 0), total);
+    prog.style.height = (total > 0 ? (done / total) * 100 : 0) + "%";
+  }
+  window.addEventListener("scroll", updateProg, { passive: true });
+  updateProg();
+
+  /* ---------- Back to top ---------- */
+  const toTop = document.getElementById("toTop");
+  window.addEventListener("scroll", () => {
+    const show = window.scrollY > 700;
+    toTop.style.opacity = show ? "1" : "0";
+    toTop.style.transform = show ? "translateY(0)" : "translateY(1rem)";
+    toTop.style.pointerEvents = show ? "auto" : "none";
+  }, { passive: true });
+  toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+
+  /* ---------- Vending machine ---------- */
+  const PRICE = 0.75;
+  let balance = 0, spent = 0, cans = 0, rarest = null, bestScore = -1;
+  const screen = document.getElementById("machineScreen");
+  const balEl = document.getElementById("machineBalance");
+  const coinProg = document.getElementById("coinProgress");
+  const trayCan = document.getElementById("trayCan");
+  const trayEmpty = document.getElementById("trayEmpty");
+  const trayCanLabel = document.getElementById("trayCanLabel");
+
+  const drinks = [
+    { name: "Crystal Pepsi", years: "1992–1994 • снята с производства", desc: "Прозрачная кола, главный маркетинговый провал десятилетия — и святой Грааль коллекционеров. Вкус: обычная Pepsi, но мозг отказывается верить глазам.", fact: "В 2015-м фанаты выпросили лимитированный перевыпуск.", color: "#1a9bd7", rarity: 98, tag: "Легенда" },
+    { name: "Hubba Bubba Soda", years: "1987–начало 90-х • исчезнувший вкус", desc: "Газировка со вкусом жвачки Bubble Gum. Розовая, приторно-сладкая, абсолютно безумная. Выпускалась всего пару лет — и тем не менее выпадала из автомата в 2010-х.", fact: "Оригинальный рецепт утерян производителем.", color: "#e84a9e", rarity: 96, tag: "Легенда" },
+    { name: "Pepsi A.M.", years: "1989–1990 • тестовый провал", desc: "«Утренняя» Pepsi с двойным кофеином — попытка отобрать завтрак у кофе. Тест длился меньше года. Банка из автомата пахнет 1989-м.", fact: "Сохранилось меньше 100 известных банок в мире.", color: "#2b2b33", rarity: 94, tag: "Миф" },
+    { name: "Lemon-Lime Slice", years: "1984–2000 • заменена Sierra Mist", desc: "Лимонно-лаймовый ответ 7 Up от PepsiCo. В 2000-м линейку свернули, но автомат на Джон-стрит упрямо продолжал её выдавать.", fact: "Содержала 10% настоящего сока — редкость для 80-х.", color: "#7ac74f", rarity: 88, tag: "Редкость" },
+    { name: "Surge", years: "1996–2003 • культ 90-х", desc: "Кислотно-зелёный монстр с кофеином и слоганом «Feed the Rush». Любимец скейтеров и геймеров dial-up эпохи.", fact: "Фанаты вернули Surge в продажу петициями в 2014-м.", color: "#5ec72e", rarity: 74, tag: "Культ" },
+    { name: "Barq's Root Beer", years: "1898–н.в. • сарсапарилла", desc: "Классическое корневое пиво с кофеином (редкость для жанра) и фирменным укусом. Один из немногих «нормальных» вкусов автомата.", fact: "Слоган: «Barq's has bite» — «Barq's кусается».", color: "#8b4513", rarity: 45, tag: "Классика" },
+    { name: "Jolt Cola", years: "1985–2009 • «вся сахар и двойной кофеин»", desc: "Первая газировка-энергетик в истории. Хакеры и студенты 90-х жили на ней перед дедлайнами.", fact: "Банка предупреждала: «Не для детей и чувствительных».", color: "#c01722", rarity: 82, tag: "Редкость" },
+    { name: "Tab", years: "1963–2020 • первая диетическая", desc: "Розовая банка из эпохи диско. Сахариновый привкус, культовый статус и преданные фанаты, оплакивавшие её закрытие в 2020-м.", fact: "Любимая газировка героев фильма «Назад в будущее».", color: "#e86a8a", rarity: 69, tag: "Культ" },
+    { name: "Mountain Dew Pitch Black", years: "2004 • лимитка", desc: "Виноградно-фиолетовый Dew, выпускавшийся ограниченными тиражами. В темноте витрины светился почти мистически.", fact: "Побеждал в голосованиях фанатов Dew трижды.", color: "#6a1fb5", rarity: 71, tag: "Культ" },
+    { name: "Coca-Cola Blāk", years: "2006–2008 • кола + кофе", desc: "Странный гибрид колы и кофе, опередивший время на 15 лет. Сегодня такой вкус в моде — тогда его никто не понял.", fact: "Провал года по версии журнала Time.", color: "#4a1f0f", rarity: 79, tag: "Редкость" }
+  ];
+
+  function fmt(n){ return "$" + n.toFixed(2); }
+  function renderBalance(){
+    balEl.textContent = fmt(balance);
+    coinProg.style.width = Math.min(balance / PRICE * 100, 100) + "%";
+    if (balance >= PRICE) screen.textContent = "ЖМИ MYSTERY!";
+    else screen.textContent = "ВСТАВЬТЕ " + fmt(PRICE - balance) + "…";
+  }
+  function clunk(){
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "square"; o.frequency.setValueAtTime(180, ctx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(60, ctx.currentTime + 0.18);
+      g.gain.setValueAtTime(0.12, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + 0.25);
+    } catch(e){}
+  }
+  document.getElementById("coinBtn").addEventListener("click", function(){
+    balance = Math.round((balance + 0.25) * 100) / 100;
+    this.style.animation = "coinIn .25s ease";
+    setTimeout(() => this.style.animation = "", 260);
+    clunk();
+    renderBalance();
+  });
+
+  function dispense(){
+    if (balance < PRICE) {
+      screen.textContent = "НЕ ХВАТАЕТ МОНЕТ!";
+      screen.parentElement.style.animation = "shakeX .4s ease";
+      setTimeout(() => screen.parentElement.style.animation = "", 450);
+      return;
+    }
+    balance = Math.round((balance - PRICE) * 100) / 100;
+    spent = Math.round((spent + PRICE) * 100) / 100;
+    cans++;
+    const d = drinks[Math.floor(Math.random() * drinks.length)];
+    if (d.rarity > bestScore) { bestScore = d.rarity; rarest = d.name; }
+
+    // tray animation
+    trayEmpty.classList.add("hidden");
+    trayCan.classList.remove("hidden");
+    trayCan.classList.add("flex");
+    trayCan.style.setProperty("--can-color", d.color);
+    trayCanLabel.textContent = d.name.split(" ")[0];
+    trayCan.style.animation = "none"; void trayCan.offsetWidth;
+    trayCan.style.animation = "canDrop .7s cubic-bezier(.16,1,.3,1)";
+    clunk(); setTimeout(clunk, 180);
+
+    // receipt
+    document.getElementById("receiptEmpty").classList.add("hidden");
+    const rec = document.getElementById("receipt");
+    rec.classList.remove("hidden");
+    document.getElementById("drinkName").textContent = d.name;
+    document.getElementById("drinkYears").textContent = d.years;
+    document.getElementById("drinkDesc").textContent = d.desc;
+    document.getElementById("drinkFact").textContent = "Факт: " + d.fact;
+    document.getElementById("drinkRarity").textContent = d.tag;
+    document.getElementById("drinkCan").style.setProperty("--can-color", d.color);
+    document.getElementById("rarityVal").textContent = d.rarity + "%";
+    const bar = document.getElementById("rarityBar");
+    bar.style.width = "0%"; setTimeout(() => bar.style.width = d.rarity + "%", 60);
+
+    document.getElementById("statSpent").textContent = fmt(spent);
+    document.getElementById("statCans").textContent = cans;
+    document.getElementById("statRare").textContent = rarest ? rarest.split(" ")[0] : "—";
+    renderBalance();
+  }
+  document.querySelectorAll("[data-btn]").forEach(b => b.addEventListener("click", dispense));
+  document.getElementById("againBtn").addEventListener("click", () => {
+    balance = Math.round((balance + PRICE) * 100) / 100; renderBalance(); dispense();
+  });
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    balance = 0; renderBalance(); screen.textContent = "МОНЕТЫ ВОЗВРАЩЕНЫ";
+    setTimeout(renderBalance, 1200);
+  });
+  renderBalance();
+
+  /* ---------- Leaflet map ---------- */
+  const locs = {
+    home:   { coords: [47.6200, -122.3200], kicker: "Точка 01 • Дом легенды", title: "918 E John St, Capitol Hill", text: "Оригинальное место. Автомат стоял прямо у витрины мастерской ключей, подключённый к её электросети.", zoom: 16 },
+    needle: { coords: [47.6205, -122.3493], kicker: "Точка 02 • Мистификация", title: "Спейс-Нидл — «фото с прогулки»", text: "После исчезновения страница автомата публиковала фотомонтажи путешествий по Сиэтлу. Шутка — или намёк?", zoom: 15 },
+    shore:  { coords: [47.7630, -122.3220], kicker: "Точка 03 • След 2022", title: "Шорлайн — 17503 8th Ave NE", text: "Октябрь 2022: автомат якобы замечен у частного дома в пригороде, более потрёпанный. К декабрю след потерян.", zoom: 14 }
+  };
+  const map = L.map("leafletMap", { scrollWheelZoom: false }).setView([47.66, -122.33], 11);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>',
+    maxZoom: 19
+  }).addTo(map);
+  map.on("click", () => map.scrollWheelZoom.enable());
+  map.on("mouseout", () => map.scrollWheelZoom.disable());
+
+  function pinIcon(label){
+    return L.divIcon({
+      className: "custom-pin",
+      html: '<div class="pin-wrap"><div class="pin-ring"></div><div class="pin-body"><span>' + label + '</span></div><div class="pin-shadow"></div></div>',
+      iconSize: [44, 56], iconAnchor: [22, 52], popupAnchor: [0, -50]
+    });
+  }
+  const markers = {};
+  markers.home = L.marker(locs.home.coords, { icon: pinIcon("?") }).addTo(map)
+    .bindPopup("<b style='font-family:Unbounded'>918 E John St</b><br><span style='font-size:12px;color:#bbb'>Дом легенды • Capitol Hill<br>1990-е — 29.06.2018</span>");
+  markers.needle = L.marker(locs.needle.coords, { icon: pinIcon("✦") }).addTo(map)
+    .bindPopup("<b style='font-family:Unbounded'>Space Needle</b><br><span style='font-size:12px;color:#bbb'>«Фото с прогулки» • 2018</span>");
+  markers.shore = L.marker(locs.shore.coords, { icon: pinIcon("!") }).addTo(map)
+    .bindPopup("<b style='font-family:Unbounded'>Shoreline</b><br><span style='font-size:12px;color:#bbb'>Возможное появление • 2022</span>");
+
+  const infoK = document.getElementById("mapInfoKicker");
+  const infoT = document.getElementById("mapInfoTitle");
+  const infoX = document.getElementById("mapInfoText");
+  function flyTo(key){
+    const l = locs[key];
+    map.flyTo(l.coords, l.zoom, { duration: 1.4 });
+    infoK.textContent = l.kicker; infoT.textContent = l.title; infoX.textContent = l.text;
+    document.querySelectorAll(".loc-card").forEach(c => {
+      const active = c.dataset.loc === key;
+      c.classList.toggle("border-[#E61E2B]/60", active);
+      c.classList.toggle("border-2", active);
+      c.classList.toggle("border-white/10", !active);
+    });
+    setTimeout(() => markers[key].openPopup(), 1450);
+  }
+  document.querySelectorAll(".loc-card").forEach(c => c.addEventListener("click", () => flyTo(c.dataset.loc)));
+  Object.keys(markers).forEach(k => markers[k].on("click", () => {
+    const l = locs[k];
+    infoK.textContent = l.kicker; infoT.textContent = l.title; infoX.textContent = l.text;
+  }));
+  setTimeout(() => markers.home.openPopup(), 1600);
+
+  /* ---------- Poll ---------- */
+  const pollKey = "mystery_soda_votes_v1";
+  const myKey = "mystery_soda_myvote_v1";
+  let votes;
+  try { votes = JSON.parse(localStorage.getItem(pollKey)) || null; } catch(e){ votes = null; }
+  if (!votes) votes = { ghost: 214, locksmith: 486, art: 402, corp: 98, time: 167, portal: 143 };
+  const names = { ghost: "Призрак", locksmith: "Мастерская-невидимка", art: "Арт-перформанс", corp: "Эксперимент корпораций", time: "Путешественник во времени", portal: "Портал в 70-е" };
+  function renderVotes(){
+    document.querySelectorAll(".vote-count").forEach(el => {
+      const k = el.dataset.count;
+      el.textContent = votes[k] + " голосов";
+    });
+    const my = localStorage.getItem(myKey);
+    document.querySelectorAll(".vote-btn").forEach(b => {
+      const active = b.dataset.vote === my;
+      b.classList.toggle("border-[#E61E2B]", active);
+      b.classList.toggle("bg-[#E61E2B]/15", active);
+    });
+    if (my) document.getElementById("pollResult").textContent = "Твой выбор: " + names[my] + " — отличный вкус к тайнам!";
+  }
+  document.querySelectorAll(".vote-btn").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.vote;
+    const prev = localStorage.getItem(myKey);
+    if (prev === k) return;
+    if (prev && votes[prev] > 0) votes[prev]--;
+    votes[k]++;
+    localStorage.setItem(myKey, k);
+    localStorage.setItem(pollKey, JSON.stringify(votes));
+    renderVotes();
+  }));
+  renderVotes();
+
+  /* ---------- Easter egg: press M ---------- */
+  let mCount = 0;
+  window.addEventListener("keydown", (e) => {
+    if (e.key.toLowerCase() === "м" || e.key.toLowerCase() === "m") {
+      mCount++;
+      if (mCount === 3) {
+        balance = Math.round((balance + 3) * 100) / 100; renderBalance();
+        screen.textContent = "ЧИТ: +$3.00 ОТ ПРИЗРАКА";
+        mCount = 0;
+        setTimeout(renderBalance, 1600);
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>
