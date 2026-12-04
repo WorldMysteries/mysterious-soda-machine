@@ -1062,11 +1062,17 @@
     needle: { coords: [47.6205, -122.3493], kicker: "Точка 02 • Мистификация", title: "Спейс-Нидл — «фото с прогулки»", text: "После исчезновения страница автомата публиковала фотомонтажи путешествий по Сиэтлу. Шутка — или намёк?", zoom: 15 },
     shore:  { coords: [47.7630, -122.3220], kicker: "Точка 03 • След 2022", title: "Шорлайн — 17503 8th Ave NE", text: "Октябрь 2022: автомат якобы замечен у частного дома в пригороде, более потрёпанный. К декабрю след потерян.", zoom: 14 }
   };
-  const map = L.map("leafletMap", { scrollWheelZoom: false }).setView([47.66, -122.33], 11);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>',
+  const map = L.map("leafletMap", {
+  scrollWheelZoom: false
+}).setView([47.66, -122.33], 11);
+
+L.tileLayer(
+  "https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=Yhuc8s8PTR7aE9nUFBVQ",
+  {
+    attribution: '&copy; MapTiler &copy; OpenStreetMap',
     maxZoom: 19
-  }).addTo(map);
+  }
+).addTo(map);
   map.on("click", () => map.scrollWheelZoom.enable());
   map.on("mouseout", () => map.scrollWheelZoom.disable());
 
